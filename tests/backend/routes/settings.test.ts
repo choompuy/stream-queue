@@ -156,21 +156,21 @@ test('PUT /api/settings', async (t) => {
   const getSettings = async () => ((await fetch(`${base}/settings`)).json() as Promise<Record<string, any>>).then((body) => body.data)
 
   await t.test('valid values are applied', async () => {
-    const response = await putSettings({ showVideo: true, position: 'top-left' })
+    const response = await putSettings({ style: 'video', position: 'top-left' })
 
     assert.equal(response.status, 200)
-    assert.deepEqual(await getSettings(), { showVideo: true, hideOverlayInfo: false, opacity: 100, volume: 100, position: 'top-left', locale: 'en' })
+    assert.deepEqual(await getSettings(), { style: 'video', opacity: 100, volume: 100, position: 'top-left', locale: 'en' })
   })
 
   await t.test('invalid and unknown fields are named in the answer, and the valid ones are still stored', async () => {
     const before = await getSettings()
-    const response = await putSettings({ showVideo: !before.showVideo, position: 'nowhere', locale: 'xx', extra: 1 })
+    const response = await putSettings({ style: 'blur', position: 'nowhere', locale: 'xx', extra: 1 })
     const body = (await response.json()) as Record<string, any>
 
     assert.equal(response.status, 200)
     assert.deepEqual(body.data.rejected.sort(), ['extra', 'locale', 'position'])
-    assert.equal(body.data.config.showVideo, !before.showVideo, 'the answer is the stored settings')
-    assert.deepEqual(await getSettings(), { ...before, showVideo: !before.showVideo })
+    assert.equal(body.data.config.style, 'blur', 'the answer is the stored settings')
+    assert.deepEqual(await getSettings(), { ...before, style: 'blur' })
   })
 
   await t.test('a valid save answers with the stored settings and nothing refused', async () => {

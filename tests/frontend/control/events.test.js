@@ -178,8 +178,8 @@ test('the Enter key', async (t) => {
 })
 
 test('the settings inputs', async (t) => {
-  await t.test('the overlay switches save at once, and "video only" is off limits while the video is hidden', async () => {
-    state.settings = { showVideo: true, hideOverlayInfo: false, opacity: 100, position: 'bottom-right' }
+  await t.test('an overlay setting saves at once', async () => {
+    state.settings = { style: 'video', opacity: 100, position: 'bottom-right' }
     let sent = null
     panel.route('PUT /api/settings', (body) => {
       sent = body
@@ -189,15 +189,13 @@ test('the settings inputs', async (t) => {
     panel.$('#overlayOpacity').value = panel.$('#overlayOpacity').defaultValue = '100'
     panel.$('#badgePosition').value = 'bottom-right'
     for (const option of panel.$('#badgePosition').options) option.defaultSelected = option.value === 'bottom-right'
-    panel.$('#hideOverlayInfo').checked = panel.$('#hideOverlayInfo').defaultChecked = false
-    panel.$('#showVideo').defaultChecked = true
-    panel.$('#showVideo').checked = false
+    for (const option of panel.$('#overlayStyle').options) option.defaultSelected = option.value === 'video'
+    panel.$('#overlayStyle').value = 'blur'
 
-    fire(panel.$('#showVideo'), 'change')
+    fire(panel.$('#overlayStyle'), 'change')
     await flush()
 
-    assert.deepEqual(sent, { showVideo: false }, 'only the switch that was turned is sent')
-    assert.equal(panel.$('#hideOverlayInfo').disabled, true)
+    assert.deepEqual(sent, { style: 'blur' }, 'only what was changed is sent')
   })
 
   await t.test('a control of the overlay panel that is no setting (the IP list) does not save anything', async () => {
@@ -232,10 +230,10 @@ test('a change that fails is reported by the listener, not by the handler', asyn
   await t.test('the autosave of an overlay setting', async () => {
     panel.route('PUT /api/settings', refused)
     clearToasts()
-    panel.$('#showVideo').defaultChecked = true
-    panel.$('#showVideo').checked = false
+    for (const option of panel.$('#overlayStyle').options) option.defaultSelected = option.value === 'video'
+    panel.$('#overlayStyle').value = 'badge'
 
-    fire(panel.$('#showVideo'), 'change')
+    fire(panel.$('#overlayStyle'), 'change')
     await flush()
 
     assert.ok(panel.toasts().includes('Internal server error'))

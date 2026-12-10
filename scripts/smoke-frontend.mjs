@@ -41,7 +41,7 @@ const withBlocked = (tracks) => tracks.map((item) => ({ ...item, isBlocked: bloc
 
 const routes = {
   'GET /api/locale': () => ({ locale: 'en' }),
-  'GET /api/settings': () => ({ showVideo: true, position: 'bottom-right' }),
+  'GET /api/settings': () => ({ style: 'video', position: 'bottom-right' }),
   'GET /api/config': () => ({ maxQueueSize: 20, fallbackPlaylist: { playlistId: 'PL1' } }),
   'GET /api/secrets': () => ({ hasYoutubeApiKey: true }),
   'GET /api/network-info': () => ({ ips: ['192.168.0.2'], port: 4747 }),

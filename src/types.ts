@@ -81,8 +81,8 @@ export type FallbackPlaylist = {
 }
 
 export type Settings = {
-  showVideo: boolean
-  hideOverlayInfo: boolean
+  // how the overlay looks: the small badge, the badge over the blurred video, the video with its title, the video alone
+  style: 'badge' | 'blur' | 'video' | 'video-only'
   opacity: number
   volume: number
   position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'

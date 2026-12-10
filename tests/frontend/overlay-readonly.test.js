@@ -12,7 +12,7 @@ globalThis.EventSource = undefined
 
 const lockRequests = []
 env.route('GET /api/overlay-state', {
-  settings: { locale: 'en', showVideo: true, hideOverlayInfo: false, opacity: 100, position: 'bottom-right' },
+  settings: { locale: 'en', style: 'video', opacity: 100, position: 'bottom-right' },
   state: { current: track('a'), isPaused: false, nextTrack: null }
 })
 

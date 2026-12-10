@@ -412,14 +412,14 @@
               </div>
             </div>
             <div class="settings-section">
-              <label class="field-row">
-                <span class="field-label" data-i18n="settings.overlay.showVideo">Show video</span>
-                <input class="settings-input checkbox" type="checkbox" id="showVideo" name="showVideo" data-enables="hideOverlayInfo" />
-              </label>
-
-              <label class="field-row">
-                <span class="field-label" data-i18n="settings.overlay.hideOverlayInfo">Video only (hide title and progress)</span>
-                <input class="settings-input checkbox" type="checkbox" id="hideOverlayInfo" name="hideOverlayInfo" />
+              <label class="field">
+                <span class="field-label" data-i18n="settings.overlay.style">Style</span>
+                <select class="settings-input input" id="overlayStyle" name="style">
+                  <option value="badge" data-i18n="settings.overlay.styleBadge">Badge</option>
+                  <option value="blur" data-i18n="settings.overlay.styleBlur">Badge over blurred video</option>
+                  <option value="video" data-i18n="settings.overlay.styleVideo">Video with title</option>
+                  <option value="video-only" data-i18n="settings.overlay.styleVideoOnly">Video only</option>
+                </select>
               </label>
             </div>
 

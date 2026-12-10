@@ -14,7 +14,7 @@ const { api } = await import('../../../public/js/control/api.js')
 // the panel's own startup path: the settings arrive, and the drawings follow them through the store
 const loadOverlaySettings = async () => settings.applyOverlaySettings(await api.getSettings())
 
-const stored = { showVideo: true, hideOverlayInfo: false, opacity: 100, position: 'bottom-right' }
+const stored = { style: 'video', opacity: 100, position: 'bottom-right' }
 const puts = []
 panel.route('GET /api/settings', () => ({ ...stored }))
 panel.route('PUT /api/settings', (body) => {
@@ -30,20 +30,17 @@ test('loading the overlay settings', async (t) => {
   await t.test('fills the controls from the server', async () => {
     await loadOverlaySettings()
 
-    assert.equal(field('showVideo').checked, true)
+    assert.equal(field('overlayStyle').value, 'video')
     assert.equal(field('overlayOpacity').value, '100')
     assert.equal(field('badgePosition').value, 'bottom-right')
-    assert.equal(field('hideOverlayInfo').disabled, false)
   })
 
-  await t.test('"video only" cannot be chosen while the video is hidden', async () => {
-    panel.route('GET /api/settings', { ...stored, showVideo: false, hideOverlayInfo: true, opacity: 40, position: 'top-left' })
+  await t.test('follows what the server has', async () => {
+    panel.route('GET /api/settings', { ...stored, style: 'blur', opacity: 40, position: 'top-left' })
 
     await loadOverlaySettings()
 
-    assert.equal(field('showVideo').checked, false)
-    assert.equal(field('hideOverlayInfo').checked, true)
-    assert.equal(field('hideOverlayInfo').disabled, true)
+    assert.equal(field('overlayStyle').value, 'blur')
     assert.equal(field('overlayOpacity').value, '40')
     assert.equal(field('badgePosition').value, 'top-left')
   })
@@ -79,7 +76,7 @@ test('saving the overlay settings', async (t) => {
     assert.deepEqual(puts.at(-1), { opacity: 55 }, 'what another panel may have changed meanwhile is not sent back')
     assert.equal(state.settings.opacity, 55)
     assert.equal(field('overlayOpacity').classList.contains('saved'), true)
-    assert.equal(field('showVideo').classList.contains('saved'), false, 'only what changed is marked')
+    assert.equal(field('overlayStyle').classList.contains('saved'), false, 'only what changed is marked')
     assert.equal(panel.toasts().includes('Settings saved'), false, 'an autosave is silent: the green mark is enough')
   })
 
@@ -94,7 +91,7 @@ test('saving the overlay settings', async (t) => {
 
     assert.equal(puts.at(-1).opacity, null)
     assert.equal(hasError('overlayOpacity'), true)
-    assert.equal(hasError('showVideo'), false)
+    assert.equal(hasError('overlayStyle'), false)
     assert.equal(state.settings.opacity, 55, 'the stored settings are still the old ones')
     assert.ok(panel.toasts().includes('Saved 0, not saved 1 (invalid values)'))
   })

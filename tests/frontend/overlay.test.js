@@ -4,7 +4,7 @@ import { setupPanel, installEventSource, installYouTube, flush, deferred, makeTr
 
 mock.method(console, 'log', () => {})
 
-const SETTINGS = { locale: 'en', showVideo: true, hideOverlayInfo: false, opacity: 100, position: 'bottom-right' }
+const SETTINGS = { locale: 'en', style: 'video', opacity: 100, position: 'bottom-right' }
 
 let instance = 0
 
@@ -68,7 +68,7 @@ test('the preview of the settings page is drawn from what the panel sends, and a
   assert.equal(badge.style.opacity, '50%')
   assert.equal(env.$('#currentTitle').textContent, 'Track title')
 
-  await drawPreview({ settings: { ...SETTINGS, showVideo: false }, current: track('a'), nextTrack: null })
+  await drawPreview({ settings: { ...SETTINGS, style: 'badge' }, current: track('a'), nextTrack: null })
   assert.equal(env.$('#currentTitle').textContent, 'Track a')
   assert.equal(badge.classList.contains('with-video'), false)
   assert.equal(env.$$('#player img').length, 1)
@@ -100,13 +100,22 @@ test('the badge', async (t) => {
   })
 
   await t.test('follows the display settings: video only, opacity and position', async (t) => {
-    const { env } = await boot(t, { current: track('a'), settings: { hideOverlayInfo: true, opacity: 40, position: 'top-left' } })
+    const { env } = await boot(t, { current: track('a'), settings: { style: 'video-only', opacity: 40, position: 'top-left' } })
     const badge = env.$('#badge')
 
     assert.equal(badge.classList.contains('with-video'), true)
     assert.equal(badge.classList.contains('video-only'), true)
     assert.equal(badge.style.opacity, '40%')
     assert.equal(badge.dataset.position, 'top-left')
+  })
+
+  await t.test('the blurred video is a background: the badge stays small and keeps its text', async (t) => {
+    const { env } = await boot(t, { current: track('a'), settings: { style: 'blur' } })
+    const badge = env.$('#badge')
+
+    assert.equal(badge.classList.contains('blur-video'), true)
+    assert.equal(badge.classList.contains('with-video'), false)
+    assert.equal(badge.classList.contains('video-only'), false)
   })
 
   await t.test('the volume of the settings reaches the player, also when it changes during a track', async (t) => {

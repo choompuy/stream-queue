@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -11,18 +11,38 @@ const { getSettings, updateSettings, validateSettingsUpdates } = await import('.
 const { on } = await import('../../src/state-events.js')
 const { flushAllStores } = await import('../../src/persist.js')
 
+test('a settings file of an older version', async (t) => {
+  const load = async (name: string, stored: object) => {
+    mkdirSync(join(process.cwd(), 'data'), { recursive: true })
+    writeFileSync(join(process.cwd(), 'data', 'settings.json'), JSON.stringify(stored))
+    const settings = (await import(`../../src/settings.js?${name}`)).getSettings()
+    rmSync(join(process.cwd(), 'data', 'settings.json'))
+    return settings
+  }
+
+  await t.test('keeps the look that its two switches chose', async () => {
+    assert.equal((await load('video', { showVideo: true, hideOverlayInfo: false, opacity: 30 })).style, 'video')
+    assert.equal((await load('only', { showVideo: true, hideOverlayInfo: true })).style, 'video-only')
+    assert.equal((await load('badge', { showVideo: false, hideOverlayInfo: true })).style, 'badge')
+  })
+
+  await t.test('does not touch a style that is already chosen', async () => {
+    assert.equal((await load('blur', { style: 'blur' })).style, 'blur')
+  })
+})
+
 test('validateSettingsUpdates()', async (t) => {
   await t.test('accepts every valid field', () => {
-    const { clean, rejected } = validateSettingsUpdates({ showVideo: true, position: 'top-left', locale: 'ru' })
+    const { clean, rejected } = validateSettingsUpdates({ style: 'blur', position: 'top-left', locale: 'ru' })
 
     assert.deepEqual(rejected, [])
-    assert.deepEqual(clean, { showVideo: true, position: 'top-left', locale: 'ru' })
+    assert.deepEqual(clean, { style: 'blur', position: 'top-left', locale: 'ru' })
   })
 
   await t.test('names invalid values and unknown fields, keeps the valid ones', () => {
-    const { clean, rejected } = validateSettingsUpdates({ showVideo: 'abc', position: 'nowhere', locale: 'xx', extra: 1, showVideo2: true })
+    const { clean, rejected } = validateSettingsUpdates({ style: 'abc', position: 'nowhere', locale: 'xx', extra: 1, showVideo: true })
 
-    assert.deepEqual(rejected.sort(), ['extra', 'locale', 'position', 'showVideo', 'showVideo2'])
+    assert.deepEqual(rejected.sort(), ['extra', 'locale', 'position', 'showVideo', 'style'])
     assert.deepEqual(clean, {})
   })
 
@@ -38,11 +58,11 @@ test('validateSettingsUpdates()', async (t) => {
 
 test('updateSettings()', async (t) => {
   await t.test('applies the valid part only', () => {
-    updateSettings({ showVideo: false, hideOverlayInfo: false, opacity: 100, volume: 100, position: 'bottom-right', locale: 'en' })
-    const { config, rejected } = updateSettings({ position: 'top-right', showVideo: 'yes' as never, locale: 'xx' as never })
+    updateSettings({ style: 'badge', opacity: 100, volume: 100, position: 'bottom-right', locale: 'en' })
+    const { config, rejected } = updateSettings({ position: 'top-right', style: 'yes' as never, locale: 'xx' as never })
 
-    assert.deepEqual(config, { showVideo: false, hideOverlayInfo: false, opacity: 100, volume: 100, position: 'top-right', locale: 'en' })
-    assert.deepEqual(rejected.sort(), ['locale', 'showVideo'])
+    assert.deepEqual(config, { style: 'badge', opacity: 100, volume: 100, position: 'top-right', locale: 'en' })
+    assert.deepEqual(rejected.sort(), ['locale', 'style'])
     assert.deepEqual(getSettings(), config)
   })
 })

@@ -10,7 +10,7 @@ Object.defineProperty(document, 'visibilityState', { value: 'visible', configura
 
 const twitchStatus = { connected: true, user: { displayName: 'Streamer', login: 'streamer', profileImageUrl: '' } }
 
-panel.route('GET /api/settings', { locale: 'en', showVideo: true, position: 'bottom-right' })
+panel.route('GET /api/settings', { locale: 'en', style: 'video', position: 'bottom-right' })
 panel.route('GET /api/config', { maxQueueSize: 20 })
 panel.route('GET /api/secrets', { hasYoutubeApiKey: true, twitch: { configured: true } })
 panel.route('GET /api/network-info', { ips: ['192.168.0.2'], port: 4747 })

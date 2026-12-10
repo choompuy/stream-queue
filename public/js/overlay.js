@@ -399,8 +399,10 @@ function updateMediaVisibility() {
   if (!currentState?.current || currentState.isPaused) {
     dom.badge.classList.toggle('visible', false)
   } else {
-    dom.badge.classList.toggle('with-video', settings.showVideo)
-    dom.badge.classList.toggle('video-only', settings.showVideo && settings.hideOverlayInfo)
+    const { style } = settings
+    dom.badge.classList.toggle('blur-video', style === 'blur')
+    dom.badge.classList.toggle('with-video', style === 'video' || style === 'video-only')
+    dom.badge.classList.toggle('video-only', style === 'video-only')
     dom.badge.style.opacity = `${settings.opacity}%`
     dom.badge.classList.add('visible')
   }
@@ -427,7 +429,7 @@ function renderCurrent() {
     dom.currentTitle.classList.toggle('truncate-2line', false)
   } else {
     show(dom.nextPlaying, false)
-    dom.currentTitle.classList.toggle('truncate-2line', !settings.showVideo)
+    dom.currentTitle.classList.toggle('truncate-2line', settings.style === 'badge' || settings.style === 'blur')
   }
   updateMediaVisibility()
 }
@@ -453,8 +455,7 @@ function drawProgress(currentTime) {
   dom.elapsedTimeCurrent.textContent = formatDuration(currentTime)
 
   if (currentTime > 0 || hasLength) {
-    const slash = !hasLength || settings.showVideo ? '/ ' : ''
-    dom.elapsedTimeEnd.textContent = `${slash}${formatTrackDuration(duration)}`
+    dom.elapsedTimeEnd.textContent = `/ ${formatTrackDuration(duration)}`
 
     if (hasLength) dom.progressBar.style.setProperty('--progress', `${Math.min(100, Math.floor((currentTime / duration) * 100))}%`)
     show(dom.progressBar, hasLength)

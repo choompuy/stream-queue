@@ -77,11 +77,13 @@ export function createConfigModule<T extends object>(options: {
   filePath: string | (() => string)
   defaults: T
   schema: Schema
+  // turns a file of an older version into today's fields, before they are checked
+  upgrade?: (stored: Record<string, unknown>) => Record<string, unknown>
   refine?: (clean: DeepPartial<T>, current: T, reject: (path: string) => void) => void
   // what a saved change announces; the overlay follows the playing state, the panel the config
   topics?: readonly Topic[]
 }) {
-  const { filePath, defaults, schema, refine, topics } = options
+  const { filePath, defaults, schema, upgrade, refine, topics } = options
   const store = createFileStore<T>(filePath)
   const log = createLogger('CONFIG')
   const changeListeners = new Set<(previous: T, next: T) => void>()
@@ -89,7 +91,8 @@ export function createConfigModule<T extends object>(options: {
   // Read from disk on first use, not when the module is imported. A file edited by hand (or left by an older version)
   // may hold what the schema would refuse: those values are ignored and the defaults stay in their place
   function loadChecked(): T {
-    const { clean, rejected } = validateConfigUpdates(store.load(defaults), defaults)
+    const stored = store.load(defaults)
+    const { clean, rejected } = validateConfigUpdates(upgrade ? upgrade(stored as Record<string, unknown>) : stored, defaults)
     if (rejected.length) log.warn(`Ignored invalid values in ${store.path()}: ${rejected.join(', ')}`)
     return deepMerge(defaults, clean)
   }

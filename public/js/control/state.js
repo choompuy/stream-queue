@@ -13,8 +13,7 @@ export const store = createStore({
 
   // the rest of the server's data
   settings: {
-    showVideo: true,
-    hideOverlayInfo: false,
+    style: 'badge',
     opacity: 100,
     volume: 100,
     position: 'bottom-right'
