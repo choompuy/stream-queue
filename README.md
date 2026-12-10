@@ -27,12 +27,12 @@ Everything runs locally on your computer and is managed through a web control pa
 <details>
 <summary>More screenshots</summary>
 
-|                                              |                                                  |
-| -------------------------------------------- | ------------------------------------------------ |
-| Main dashboard                               | Playlists                                        |
-| ![Main dashboard](docs/screenshots/main.png) | ![Playlists](docs/screenshots/playlists.png)     |
-| Settings                                     | Mobile interface                                 |
-| ![Settings](docs/screenshots/settings.png)   | ![Mobile interface](docs/screenshots/mobile.png) |
+|                                                    |                                                  |
+| -------------------------------------------------- | ------------------------------------------------ |
+| Playlists                                          | Overlay and bot settings                         |
+| ![Playlists](docs/screenshots/playlists.png)       | ![Settings](docs/screenshots/settings.png)       |
+| Twitch integration                                 | Mobile interface                                 |
+| ![Twitch integration](docs/screenshots/twitch.png) | ![Mobile interface](docs/screenshots/mobile.png) |
 
 </details>
 
@@ -46,7 +46,7 @@ Everything runs locally on your computer and is managed through a web control pa
 - 🎶 **Saved playlists** – maintain multiple playlists and switch between them.
 - 🚫 **Blocklist** – prevent unwanted tracks from being requested or played again.
 - 🎛️ **Web control panel** – manage playback, requests, playlists, settings, and Twitch integration from one place.
-- 🎬 **OBS overlay** – play music through an OBS Browser Source with a customizable Now Playing badge.
+- 🎬 **OBS overlay** – play music through an OBS Browser Source, with four overlay styles and a live preview in the settings.
 - 📊 **Activity log** – track accepted, rejected, blocked, and failed requests.
 - 📱 **Mobile access** – manage your queue from another device over your local network.
 - 🌍 **RU/EN interface** – switch between Russian and English.
@@ -137,7 +137,18 @@ Configure your YouTube API key directly from the control panel. Changes take eff
 4. Paste it into the Browser Source URL field in OBS.
 5. Adjust the source dimensions to match your overlay layout. `362 × 283` is a reasonable starting point.
 
-The overlay plays the current track and can display a compact Now Playing badge with the track title, requester, and playback progress.
+The overlay plays the current track and shows its title, requester, playback progress, and the next track. Choose how it looks in **Settings → Overlay**:
+
+| Style                        | What viewers see                                       |
+| ---------------------------- | ------------------------------------------------------ |
+| **Badge**                    | A compact Now Playing badge with the track's thumbnail |
+| **Badge over blurred video** | The badge with the playing video blurred behind it     |
+| **Video with title**         | The video with the track information around it         |
+| **Video only**               | Just the video                                         |
+
+You can also set the opacity, volume, and badge position. The preview shows your changes before you go live.
+
+![Overlay styles](docs/screenshots/overlay.png)
 
 ## 🎮 Twitch integration
 
@@ -149,7 +160,7 @@ Available features:
 - Configure chat commands for current track and queue information.
 - Allow moderators to skip, pause, and resume playback.
 - Customize command permissions and cooldowns.
-- Create and manage Channel Points rewards.
+- Create, edit, and delete Channel Points rewards. A new reward is created switched off, so you decide when to open requests.
 - Configure reward costs, limits, cooldowns, and automatic fulfillment.
 - Open and close song requests with one button, or automatically when the app starts and exits.
 - Send request and playback status messages directly to Twitch chat.
