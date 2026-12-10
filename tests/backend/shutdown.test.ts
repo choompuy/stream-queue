@@ -19,6 +19,20 @@ test('shutdown()', async (t) => {
   })
 })
 
+test('shutdown(): what has to be done before the connections stop', async () => {
+  const fresh = await import(`../../src/shutdown.js?before-stop=${Date.now()}`)
+  const steps: string[] = []
+
+  fresh.registerBackgroundStop(() => void steps.push('connections stopped'))
+  fresh.registerBeforeStop(async () => {
+    await new Promise((resolve) => setImmediate(resolve))
+    steps.push('done')
+  })
+  await fresh.shutdown(0, () => void steps.push('exit'))
+
+  assert.deepEqual(steps, ['done', 'connections stopped', 'exit'])
+})
+
 test('shutdown(): the safety net', async (t) => {
   await t.test('is cancelled once saving finished, so the exit does not happen a second time 5 seconds later', async (context) => {
     // a new copy of the module: the first test above used up the "already shutting down" flag of the first one

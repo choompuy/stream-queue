@@ -84,6 +84,7 @@ export type Settings = {
   showVideo: boolean
   hideOverlayInfo: boolean
   opacity: number
+  volume: number
   position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
   locale: 'en' | 'ru'
 }

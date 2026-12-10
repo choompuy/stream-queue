@@ -262,7 +262,7 @@ await check('unblock-track deletes the entry, the announcement reloads the lists
   assert.equal($('#queueListWrapper [data-action="unblock-track"]'), null)
 })
 
-// --- errors: API error -> toast (translated); a read that fails -> nothing (the watcher logs it, the safety poll covers connectivity)
+// --- errors: API error -> toast (translated); a read that fails -> nothing (the watcher logs it)
 $(`#fallbackListWrapper [data-video-id="${V('e')}"] [data-action="fallback-play"]`).click()
 await tick()
 await tick()

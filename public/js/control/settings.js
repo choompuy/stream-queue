@@ -7,7 +7,7 @@ import { run, reportError } from './run.js'
 import { syncPlayer } from './player.js'
 import { t, loadTranslations, updateDomTranslations } from '../i18n.js'
 import { toastError, toastSuccess } from './toast.js'
-import { defineFormPanel } from './form.js'
+import { defineFormPanel, readForm } from './form.js'
 
 let qrCodePromise
 
@@ -68,6 +68,27 @@ export async function saveOverlaySettings() {
   // an autosave is silent: the green mark on the field is enough
   overlaySettings.toastResult(await overlaySettings.saveChanges(), { successToast: false })
 }
+
+// The overlay as it will look, in a frame next to its settings: what is typed shows before it is saved, and the track that
+// plays now (or an example) is what it shows
+export function renderOverlayPreview() {
+  const preview = {
+    settings: { ...state.settings, ...readForm(dom.overlaySettingsPanel) },
+    current: state.current,
+    nextTrack: state.nextTrack
+  }
+  // a copy that holds data only: the frame takes nothing else
+  dom.overlayPreview.contentWindow?.postMessage({ overlayPreview: JSON.parse(JSON.stringify(preview)) }, location.origin)
+}
+
+export function bindOverlayPreview() {
+  // the frame loads when it is first seen
+  dom.overlayPreview.addEventListener('load', renderOverlayPreview)
+  for (const type of ['input', 'change']) dom.overlaySettingsPanel.addEventListener(type, renderOverlayPreview)
+}
+
+// registered after the drawing that fills the form
+on(['settings', 'current', 'nextTrack'], renderOverlayPreview)
 
 // The overlay only plays music when it is opened as localhost, and OBS runs on this computer: the link must say localhost
 // even when the panel itself was opened by the computer's LAN address

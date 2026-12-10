@@ -49,6 +49,7 @@ if (process.platform === 'win32') {
         'true',
         '-p:PublishSingleFile=true',
         '-p:IncludeNativeLibrariesForSelfExtract=true',
+        '-p:EnableCompressionInSingleFile=true',
         '-o',
         trayOut
       ],

@@ -22,6 +22,7 @@ test('buildNowPlayingMessage', async (t) => {
 
   await t.test('names the viewer who requested the track', () => {
     assert.equal(buildNowPlayingMessage(playing(track()), 'en'), 'Now playing: T (requested by bob)')
+    assert.equal(buildNowPlayingMessage(playing({ ...track(), requestedBy: 'ControlPanel' }), 'en'), 'Now playing: T (requested by Control panel)')
   })
 
   await t.test('a playlist track goes by the localized name, whatever marker it carries', () => {

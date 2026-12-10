@@ -16,6 +16,7 @@ export const store = createStore({
     showVideo: true,
     hideOverlayInfo: false,
     opacity: 100,
+    volume: 100,
     position: 'bottom-right'
   },
   config: null,
@@ -32,6 +33,8 @@ export const store = createStore({
     connectedAt: null,
     authorization: null,
     rewards: [],
+    // when the server last switched the reward on or off (see readTwitchStatus)
+    rewardSwitchedAt: 0,
     config: null,
     // a choice of the person looking, kept beside the rest of the Twitch slice because its drawings read it too
     selectedRewardId: '',

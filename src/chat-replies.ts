@@ -6,6 +6,14 @@ const truncate = (s: string, max = 40) => {
   return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : s
 }
 
+// what the control panel signs its own requests with (public/js/i18n.js)
+const PANEL_REQUESTER = 'ControlPanel'
+
+function requesterName(item: QueueItem, locale: string): string {
+  if (item.isFallback) return t(locale, 'fallback.title')
+  return item.requestedBy === PANEL_REQUESTER ? t(locale, 'common.panel') : item.requestedBy
+}
+
 // "Now playing: X (requested by Y)" / "Nothing is playing right now" - shared by the HTTP chat endpoint and the Twitch chat module
 export function buildNowPlayingMessage(state: PlayerState, locale: string): string {
   if (!state.current) {
@@ -14,7 +22,7 @@ export function buildNowPlayingMessage(state: PlayerState, locale: string): stri
 
   // a track can come without a title (YouTube gave none): the chat sees the localized placeholder, not a blank gap
   const title = state.current.title || t(locale, 'common.unknownTitle')
-  const requester = state.current.isFallback ? t(locale, 'fallback.title') : state.current.requestedBy
+  const requester = requesterName(state.current, locale)
   const base = t(locale, 'chat.nowPlayingWithRequester', { title, requestedBy: requester })
   const pausedSuffix = state.isPaused ? t(locale, 'chat.pausedSuffix') : ''
   return base + pausedSuffix
@@ -43,6 +51,11 @@ export function buildQueueMessage(state: { queue: Blockable<QueueItem>[] }, loca
   const base = t(locale, 'chat.queueList', { count: upcoming.length, list })
   const more = upcoming.length > maxShown ? t(locale, 'chat.queueMore', { count: upcoming.length - maxShown }) : ''
   return base + more
+}
+
+// Sent when the song request reward is switched on
+export function buildRequestsOpenMessage(locale: string): string {
+  return t(locale, 'chat.requestsOpen')
 }
 
 // "@user, <title> added to the queue [#N]" / "@user, <title> added, playing now" - confirmation of an accepted Channel Points request

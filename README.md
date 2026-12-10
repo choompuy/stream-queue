@@ -41,7 +41,7 @@ Everything runs locally on your computer and is managed through a web control pa
 - 🎵 **Song requests** – viewers can request songs by searching YouTube or submitting a video link.
 - 📺 **Twitch integration** – connect your Twitch account directly, without Streamer.bot.
 - 🎁 **Channel Points** – create and manage rewards, configure request costs, limits, cooldowns, and automatic fulfillment.
-- 📋 **Queue management** – view, reorder, skip, and manage upcoming tracks.
+- 📋 **Queue management** – view, skip, and manage upcoming tracks.
 - 🔁 **Fallback playlist** – keep music playing when the request queue is empty, with shuffle and repeat options.
 - 🎶 **Saved playlists** – maintain multiple playlists and switch between them.
 - 🚫 **Blocklist** – prevent unwanted tracks from being requested or played again.
@@ -151,6 +151,7 @@ Available features:
 - Customize command permissions and cooldowns.
 - Create and manage Channel Points rewards.
 - Configure reward costs, limits, cooldowns, and automatic fulfillment.
+- Open and close song requests with one button, or automatically when the app starts and exits.
 - Send request and playback status messages directly to Twitch chat.
 
 Default chat commands:
@@ -213,7 +214,7 @@ npm test
 npm run test:smoke
 ```
 
-GitHub Actions runs checks on pushes to `main` and pull requests, and builds the Windows release.
+GitHub Actions runs checks on pushes to `main` and pull requests, and builds the Windows release. Pushing a `v*` tag that matches the version in `package.json` publishes that build as a GitHub release.
 
 ## 🛠️ Tech stack
 

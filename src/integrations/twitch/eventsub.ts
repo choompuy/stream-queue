@@ -12,6 +12,8 @@ const log = createLogger('TWITCH EVENTSUB')
 export type TwitchEventSubOptions = {
   client: TwitchClient
   onChannelPointsRedemption?: (event: TwitchChannelPointsRedemption) => Promise<void> | void
+  /** a session is up: called for the first one and after every reconnect */
+  onReady?: () => void
 }
 
 export class TwitchEventSub extends ReconnectingSocket {
@@ -36,6 +38,7 @@ export class TwitchEventSub extends ReconnectingSocket {
   protected markReady(): void {
     super.markReady()
     this.hadReadySession = true
+    this.config.onReady?.()
   }
 
   protected onOpen(_socket: WebSocket): void {

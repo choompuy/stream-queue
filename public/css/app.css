@@ -600,6 +600,59 @@ button:disabled {
   max-height: 25rem;
 }
 
+/* the size of the OBS source; the squares stand for what is seen through the overlay */
+.overlay-preview {
+  display: block;
+  width: 100%;
+  max-width: 362px;
+  height: 283px;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  background: repeating-conic-gradient(var(--bg-elevated) 0% 25%, var(--bg-hover) 0% 50%) 0 0 / 1.5rem 1.5rem;
+  pointer-events: none;
+}
+
+/* opens and closes the song requests: the bar takes the colour of the state it is in */
+.requests-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  gap: 0.75rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.requests-switch[data-state='open'] {
+  background-color: var(--accent-green-bg);
+  border-color: var(--accent-green);
+}
+
+.requests-switch-dot {
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+}
+
+.requests-switch[data-state='closed'] .requests-switch-dot {
+  background-color: var(--accent-red);
+}
+
+.requests-switch[data-state='open'] .requests-switch-dot {
+  background-color: var(--accent-green);
+}
+
+.requests-switch-text {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.requests-switch .btn {
+  min-width: 10rem;
+}
+
 .status-pill {
   flex-shrink: 0;
   padding: 0.125rem 0.5rem;

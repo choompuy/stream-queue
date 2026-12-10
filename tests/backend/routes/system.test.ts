@@ -49,7 +49,7 @@ test('system routes', async (t) => {
     const body = (await (await api('/overlay-state')).json()) as Record<string, any>
 
     assert.ok('nextTrack' in body.data.state)
-    assert.deepEqual(Object.keys(body.data.settings).sort(), ['hideOverlayInfo', 'locale', 'opacity', 'position', 'showVideo'])
+    assert.deepEqual(Object.keys(body.data.settings).sort(), ['hideOverlayInfo', 'locale', 'opacity', 'position', 'showVideo', 'volume'])
   })
 
   await t.test('GET /network-info reports the port the server is listening on', async () => {

@@ -80,6 +80,8 @@ export class TwitchClient {
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
+    // 204: a deletion is answered without a body
+    if (response.status === 204) return undefined as T
     if (response.ok) return response.json() as Promise<T>
 
     let message = `HTTP ${response.status}`
@@ -171,6 +173,13 @@ export class TwitchClient {
     const params = new URLSearchParams({ broadcaster_id: this.broadcasterId, id: rewardId })
 
     return this.sendForOne(`${REWARDS_URL}?${params}`, 'PATCH', { ...data, is_user_input_required: REWARD_REQUIRES_INPUT }, 'Twitch API returned no updated reward')
+  }
+
+  // Only a reward this app created. What is still UNFULFILLED in it becomes FULFILLED: the points are not returned
+  async deleteCustomReward(rewardId: string): Promise<void> {
+    const params = new URLSearchParams({ broadcaster_id: this.broadcasterId, id: rewardId })
+
+    await this.makeAuthenticatedRequest<void>(`${REWARDS_URL}?${params}`, { method: 'DELETE' })
   }
 
   // Subscribes a live EventSub WebSocket session to Channel Points redemptions of the connected channel

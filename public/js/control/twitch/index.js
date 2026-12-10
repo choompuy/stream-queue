@@ -5,7 +5,7 @@ import { trackForm } from '../form.js'
 import { api } from '../api.js'
 import { applyChatCommands, cancelChatCommandChanges, saveTwitchChatCommands } from './twitch-chat-commands.js'
 import { connectTwitch, disconnectTwitch } from './twitch-connection.js'
-import { applyRewardConfig, cancelRewardChanges, saveReward, createReward } from './twitch-rewards.js'
+import { applyRewardConfig, cancelRewardChanges, saveReward, createReward, deleteReward, toggleReward } from './twitch-rewards.js'
 
 export { connectTwitch, disconnectTwitch, readTwitchStatus } from './twitch-connection.js'
 export { onTwitchRewardChange, saveTwitchConfig } from './twitch-rewards.js'
@@ -36,6 +36,8 @@ export const twitchActions = {
   'save-twitch-reward': saveReward,
   'cancel-twitch-reward': cancelRewardChanges,
   'create-twitch-reward': createReward,
+  'delete-twitch-reward': deleteReward,
+  'toggle-twitch-reward': toggleReward,
   'connect-twitch': connectTwitch,
   'disconnect-twitch': disconnectTwitch
 }

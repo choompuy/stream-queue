@@ -46,6 +46,7 @@ beforeEach(async () => {
   updateTwitchConfig({
     channelPointsRewardId: null,
     autoFulfillRedemptions: false,
+    autoToggleReward: false,
     chatCommands: {
       now: { enabled: true, command: '!sg now', permission: 'everyone' },
       queue: { enabled: true, command: '!sg queue', permission: 'everyone' },

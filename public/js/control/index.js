@@ -29,12 +29,9 @@ const TOPICS = {
   twitch: { read: readTwitchStatus, isShown: () => document.visibilityState === 'visible' }
 }
 
-// the net under the events: while they are down the panel reads everything, slowly, as it used to
-const SAFETY_POLL_MS = 10000
-
 /**
  * Starts the control panel on the page that is open. Nothing runs on import, so the panel can be started by a test.
- * Returns `stop`, which closes the events and the safety net.
+ * Returns `stop`, which closes the events.
  */
 export async function startControlPanel() {
   bindEvents()
@@ -52,8 +49,7 @@ export async function startControlPanel() {
   const watcher = watch(TOPICS, {
     // the first read of every topic that is shown now; the first open of the connection announces nothing on top of it
     readNow: true,
-    onNotice: showNotice,
-    safetyMs: SAFETY_POLL_MS
+    onNotice: showNotice
   })
 
   // a page that was hidden heard nothing (the browser may even have paused it): what it shows now is read again,

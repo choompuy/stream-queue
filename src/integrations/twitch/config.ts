@@ -27,6 +27,7 @@ export const {
   defaults: {
     channelPointsRewardId: null,
     autoFulfillRedemptions: false,
+    autoToggleReward: true,
     chatCommands: {
       now: chatCommand('!sg now', 'everyone'),
       queue: chatCommand('!sg queue', 'everyone'),
@@ -43,6 +44,7 @@ export const {
       validate: (v) => v === null || (typeof v === 'string' && v.length > 0)
     }),
     autoFulfillRedemptions: rules.boolean,
+    autoToggleReward: rules.boolean,
     chatCommands: {
       ...Object.fromEntries(CHAT_COMMAND_KEYS.map((key) => [key, commandSchema])),
       controlCooldownSeconds: rules.number(0, 300),

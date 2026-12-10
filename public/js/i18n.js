@@ -55,8 +55,13 @@ export function getCurrentLocale() {
   return currentLocale
 }
 
+// what the panel signs its own requests with; shown as a localized name, like a track of the playlist (the server knows it too: chat-replies.ts)
+export const PANEL_REQUESTER = 'ControlPanel'
+
 export function requesterName(item) {
-  return item?.isFallback ? t('fallback.title') : item?.requestedBy ? `@${item.requestedBy}` : ''
+  if (item?.isFallback) return t('fallback.title')
+  if (item?.requestedBy === PANEL_REQUESTER) return t('common.panel')
+  return item?.requestedBy ? `@${item.requestedBy}` : ''
 }
 
 export async function initI18n(locale = DEFAULT_LOCALE) {

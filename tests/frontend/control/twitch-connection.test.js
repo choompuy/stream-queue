@@ -12,6 +12,7 @@ globalThis.document = jsdom.window.document
 let status = null
 globalThis.fetch = async (url) => {
   if (url.startsWith('/locales/')) return { ok: true, json: async () => ({}) }
+  if (url.endsWith('/rewards')) return { ok: true, json: async () => ({ data: { rewards: [] } }) }
   return { ok: true, json: async () => ({ data: status }) }
 }
 
@@ -82,6 +83,27 @@ test('a connection made elsewhere', async (t) => {
   await t.test('the rewards are loaded once, when the account turns up, and not on every refresh', async () => {
     Object.assign(state.twitch, { configured: true, connected: false, user: null })
     status = { connected: true, user }
+    let rewardRequests = 0
+    const original = globalThis.fetch
+    globalThis.fetch = async (url, ...rest) => {
+      if (String(url).includes('/rewards')) rewardRequests++
+      return original(url, ...rest)
+    }
+
+    try {
+      await readTwitchStatus()
+      await readTwitchStatus()
+    } finally {
+      globalThis.fetch = original
+    }
+
+    assert.equal(rewardRequests, 1)
+  })
+
+  await t.test('the rewards are read again when the server switched the reward (at the start of the app, or from another panel)', async () => {
+    connected()
+    state.twitch.rewardSwitchedAt = 0
+    status = { connected: true, user, rewardSwitchedAt: 5 }
     let rewardRequests = 0
     const original = globalThis.fetch
     globalThis.fetch = async (url, ...rest) => {

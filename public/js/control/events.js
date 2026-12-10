@@ -3,7 +3,7 @@ import { switchPageTab, switchSection } from './tabs.js'
 import { dispatchAction } from './actions.js'
 import { closeAllMenus } from './menu.js'
 import { run } from './run.js'
-import { saveOverlaySettings, onIpChange, changeLocale } from './settings.js'
+import { bindOverlayPreview, saveOverlaySettings, onIpChange, changeLocale } from './settings.js'
 import { onTwitchRewardChange, saveTwitchConfig, bindTwitchFieldTracking } from './twitch/index.js'
 import { bindRewardForm } from './twitch/twitch-reward-form.js'
 import { trackForm } from './form.js'
@@ -56,6 +56,7 @@ export function bindEvents() {
   // typing marks the field it happens in
   trackForm(dom.overlaySettingsPanel)
   trackForm(dom.botSettingsPanel)
+  bindOverlayPreview()
   bindTwitchFieldTracking()
   bindRewardForm()
 }

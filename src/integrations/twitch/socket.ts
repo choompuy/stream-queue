@@ -204,6 +204,8 @@ export abstract class ReconnectingSocket {
       reject = rej
     })
     promise.catch(() => {})
+    // a new socket starts unready, also while the old one is still open (a reconnect that Twitch asked for)
+    this.ready = false
     this.pending = { promise, resolve, reject }
 
     const socket = new WebSocket(url)

@@ -169,6 +169,8 @@ type TwitchChatCommandsConfig = {
 export type TwitchConfig = {
   channelPointsRewardId: string | null
   autoFulfillRedemptions: boolean
+  /** the reward is switched on when the app starts (with a word in the chat) and off when it exits */
+  autoToggleReward: boolean
   chatCommands: TwitchChatCommandsConfig
 }
 
@@ -179,6 +181,8 @@ export type TwitchConnectionResponse = {
   connectedAt: number | null
   authorization: TwitchAuthorizationState | null
   health: TwitchHealthView
+  /** when this server last switched the reward itself: a new value tells the panel to read the rewards again */
+  rewardSwitchedAt: number
 }
 
 /** The state of the device-code login, on the server's clock: pending while the code waits, or how the last one ended */

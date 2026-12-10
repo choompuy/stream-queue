@@ -130,7 +130,9 @@ export function installYouTube() {
       queueMicrotask(() => options.events.onReady({ target: this }))
     }
 
-    setVolume() {}
+    setVolume(volume) {
+      this.volume = volume
+    }
     setOption() {}
     unloadModule() {}
     getVideoData() {

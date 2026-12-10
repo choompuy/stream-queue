@@ -168,6 +168,10 @@ test('describeTrack', async (t) => {
     })
   })
 
+  await t.test('a track that the panel added is not signed as a viewer', () => {
+    assert.equal(describeTrack({ title: 'Song', requestedBy: 'ControlPanel' }).requester, 'Control panel')
+  })
+
   await t.test('says everything a full track brings with it', () => {
     assert.deepEqual(describeTrack({ title: 'Song', channelTitle: 'Chan', duration: 90, requestedBy: 'amy' }), {
       title: 'Song',

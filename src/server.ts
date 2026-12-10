@@ -7,10 +7,11 @@ import { ensureDataDirectory } from './persist.js'
 import { initState } from './state-file.js'
 import { runStartupTasks } from './startup.js'
 import { initializeTwitchIntegration, stop } from './integrations/twitch/index.js'
+import { closeRewardOnExit } from './integrations/twitch/reward-switch.js'
 import { getTwitchClientId } from './env.js'
 import { clearTwitchAuthorization } from './secrets.js'
 import { createLogger, describeError, enableFileLogging } from './logger.js'
-import { installShutdownHandlers, registerBackgroundStop, registerServerStop, shutdown } from './shutdown.js'
+import { installShutdownHandlers, registerBackgroundStop, registerBeforeStop, registerServerStop, shutdown } from './shutdown.js'
 import { installDesktopNotices, reportStartupFailure, writeDesktopReadyLine } from './desktop-notice.js'
 import { notify } from './state-events.js'
 
@@ -41,6 +42,8 @@ async function main() {
 
   // saved before the exit, a request accepted during the save would be lost after it
   registerServerStop(() => server.close())
+
+  registerBeforeStop(closeRewardOnExit)
 
   // the Twitch sockets stop before the save too: a reconnect racing it could change what is being saved
   registerBackgroundStop(() => {

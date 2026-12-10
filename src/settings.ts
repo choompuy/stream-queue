@@ -11,6 +11,7 @@ const defaultSettings: Settings = {
   showVideo: false,
   hideOverlayInfo: false,
   opacity: 100,
+  volume: 100,
   position: 'bottom-right',
   locale: 'en'
 }
@@ -26,6 +27,7 @@ const settings = createConfigModule<Settings>({
     showVideo: rules.boolean,
     hideOverlayInfo: rules.boolean,
     opacity: rules.integer(0, 100),
+    volume: rules.integer(0, 100),
     position: rules.oneOf(POSITIONS),
     locale: rules.oneOf(LOCALES)
   }

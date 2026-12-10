@@ -221,6 +221,11 @@ test('twitch routes reject requests from a non-loopback address', async (t) => {
     assert.equal(body.code, 'LOCAL_ONLY')
   })
 
+  await t.test('DELETE /rewards/:id returns 403 LOCAL_ONLY', async () => {
+    const response = await remoteApi('/rewards/r1', { method: 'DELETE' })
+    assert.equal(response.status, 403)
+  })
+
   await t.test('GET / still succeeds (intentionally open)', async () => {
     const response = await remoteApi('/')
     assert.equal(response.status, 200)

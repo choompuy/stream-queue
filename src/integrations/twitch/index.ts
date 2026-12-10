@@ -27,6 +27,7 @@ import {
 } from './state.js'
 import { handleChatMessage, resetCommandCooldowns } from './chat-commands.js'
 import { handleChannelPointsRedemption, handleChannelPointsPlaybackOutcome, resetHandledRedemptions } from './redemptions.js'
+import { closeRewardOnExit, openRewardOnStart, resetRewardSwitch } from './reward-switch.js'
 import { cancelDeviceAuthorization, getAuthorizationOutcome, runDeviceAuthorization, resetDeviceAuthorization } from './device-auth.js'
 
 const log = createLogger('TWITCH')
@@ -60,7 +61,8 @@ const eventSubSocket: ManagedSocket<TwitchEventSub> = {
 
     return new TwitchEventSub({
       client: runtime.client,
-      onChannelPointsRedemption: (event) => handleChannelPointsRedemption(event, runtime.client)
+      onChannelPointsRedemption: (event) => handleChannelPointsRedemption(event, runtime.client),
+      onReady: () => void openRewardOnStart()
     })
   }
 }
@@ -211,12 +213,17 @@ export async function disconnect(): Promise<number> {
     return 0
   }
 
+  // while the tokens are still good
+  await closeRewardOnExit()
+
   for (const entry of managedSockets) {
     if (entry.state.instance) {
       await entry.state.instance.disconnect()
       entry.state.instance = null
     }
   }
+
+  resetRewardSwitch()
 
   // a login that is still waiting for the code must not bring the account back after the disconnect
   cancelDeviceAuthorization()
@@ -276,5 +283,6 @@ export async function stop(): Promise<void> {
   setRuntime(null)
   resetCommandCooldowns()
   resetHandledRedemptions()
+  resetRewardSwitch()
   resetDeviceAuthorization()
 }

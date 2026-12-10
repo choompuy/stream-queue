@@ -3,7 +3,16 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+
+# a newer push makes the run of the older one pointless; a release is never cut short
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -27,6 +36,9 @@ jobs:
       - name: Tests
         run: npm test
 
+      - name: Smoke test
+        run: npm run test:smoke
+
   # The Windows executable is what streamers actually run: a build that breaks only there should show up before a release
   build-exe:
     runs-on: windows-latest
@@ -43,6 +55,16 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Check the release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then echo "::error::The tag is $GITHUB_REF_NAME, package.json says $version"; exit 1; fi
+          if [ -z "$TWITCH_CLIENT_ID" ]; then echo "::error::The TWITCH_CLIENT_ID secret is missing, Twitch would not work in this release"; exit 1; fi
+
       - run: npm ci
 
       - name: Build the release folder
@@ -56,3 +78,24 @@ jobs:
           name: stream-queue-windows
           path: release/
           if-no-files-found: error
+
+  # A tag (v0.5.0) publishes the build as a GitHub release
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    needs: build-exe
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: stream-queue-windows
+          path: release
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="StreamQueue-$GITHUB_REF_NAME.zip"
+          (cd release && zip -r "../$zip" .)
+          gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --title "StreamQueue $GITHUB_REF_NAME" --generate-notes --verify-tag

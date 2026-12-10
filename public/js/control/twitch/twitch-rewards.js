@@ -2,6 +2,7 @@ import { t } from '../../i18n.js'
 import { api } from '../api.js'
 import { state, on, patch } from '../state.js'
 import { dom } from '../dom.js'
+import { toastSuccess } from '../toast.js'
 import { defineFormPanel, saveForm, toastSaveResult } from '../form.js'
 import { showRewardForm } from './twitch-reward-form.js'
 
@@ -46,7 +47,53 @@ function showSelectedReward() {
 on('twitch', () => {
   renderRewardOptions()
   showSelectedReward()
+  renderRewardToggle()
 })
+
+const requestsReward = () => state.twitch.rewards.find((reward) => reward.id === state.twitch.config?.channelPointsRewardId)
+
+function localize(element, key) {
+  element.dataset.i18n = key
+  element.textContent = t(key)
+}
+
+// The switch that opens and closes the song requests is on the dashboard and in the settings. It says how things are, and its
+// button says what a click does. Without a reward there is nothing to switch: the dashboard hides it, the settings say why
+function renderRewardToggle() {
+  const reward = state.twitch.connected ? requestsReward() : undefined
+  const status = !reward ? 'None' : reward.isEnabled ? 'Open' : 'Closed'
+
+  for (const element of document.querySelectorAll('[data-requests-switch]')) {
+    element.dataset.state = status.toLowerCase()
+    if (element.dataset.requestsSwitch === 'dashboard') element.classList.toggle('hidden', !reward)
+
+    localize(element.querySelector('[data-requests-status]'), `settings.twitch.requests${status}`)
+
+    const note = element.querySelector('[data-requests-note]')
+    if (reward) {
+      delete note.dataset.i18n
+      note.textContent = `${reward.title} · ${reward.cost}`
+    } else {
+      localize(note, 'settings.twitch.requestsNoneNote')
+    }
+
+    const button = element.querySelector('button')
+    button.classList.toggle('hidden', !reward)
+    button.classList.toggle('btn-primary', !reward?.isEnabled)
+    button.classList.toggle('btn-danger', Boolean(reward?.isEnabled))
+    localize(button, reward?.isEnabled ? 'settings.twitch.rewardTurnOff' : 'settings.twitch.rewardTurnOn')
+  }
+}
+
+export async function toggleReward() {
+  const reward = requestsReward()
+  if (!reward) return
+
+  const enabled = !reward.isEnabled
+  await api.setTwitchRewardEnabled(enabled)
+  await readRewards()
+  toastSuccess(t(enabled ? 'toast.twitchRewardOn' : 'toast.twitchRewardOff'))
+}
 
 async function readRewards() {
   patch('twitch', { rewards: (await api.getTwitchRewards()).rewards })
@@ -90,6 +137,19 @@ export function createReward() {
   dom.twitchRewardSelect.value = ''
   patch('twitch', { selectedRewardId: '' })
   showRewardForm()
+}
+
+export async function deleteReward() {
+  const { editingReward } = state.twitch
+  if (!editingReward) return
+
+  const { config } = await api.deleteTwitchReward(editingReward.id)
+
+  dom.twitchRewardSelect.value = ''
+  patch('twitch', { config, rewards: state.twitch.rewards.filter((reward) => reward.id !== editingReward.id) })
+  applyRewardConfig(config)
+  if (!config.channelPointsRewardId) showRewardForm()
+  toastSuccess(t('toast.twitchRewardDeleted'))
 }
 
 // a limit of a reward is its switch and its number: the server takes them as a pair, so one of them changing sends

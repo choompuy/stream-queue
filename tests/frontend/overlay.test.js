@@ -56,6 +56,27 @@ async function boot(t, { current = null, isPaused = false, settings = {}, locks 
 
 const refused = [500, { error: 'boom', code: 'SERVER_ERROR' }]
 
+test('the preview of the settings page is drawn from what the panel sends, and asks the server for nothing', async () => {
+  const env = setupPanel({ page: 'overlay.html', url: 'http://localhost:4747/overlay?preview' })
+  const { players } = installYouTube()
+  const { drawPreview } = await import(`../../public/js/overlay.js?instance=${++instance}`)
+
+  await drawPreview({ settings: { ...SETTINGS, position: 'top-left', opacity: 50 }, current: null, nextTrack: null })
+  const badge = env.$('#badge')
+  assert.equal(badge.classList.contains('visible'), true)
+  assert.equal(badge.dataset.position, 'top-left')
+  assert.equal(badge.style.opacity, '50%')
+  assert.equal(env.$('#currentTitle').textContent, 'Track title')
+
+  await drawPreview({ settings: { ...SETTINGS, showVideo: false }, current: track('a'), nextTrack: null })
+  assert.equal(env.$('#currentTitle').textContent, 'Track a')
+  assert.equal(badge.classList.contains('with-video'), false)
+  assert.equal(env.$$('#player img').length, 1)
+
+  assert.deepEqual(env.calls, [])
+  assert.equal(players.length, 0)
+})
+
 test('the badge', async (t) => {
   await t.test('is hidden while nothing plays', async (t) => {
     const { env } = await boot(t)
@@ -86,6 +107,16 @@ test('the badge', async (t) => {
     assert.equal(badge.classList.contains('video-only'), true)
     assert.equal(badge.style.opacity, '40%')
     assert.equal(badge.dataset.position, 'top-left')
+  })
+
+  await t.test('the volume of the settings reaches the player, also when it changes during a track', async (t) => {
+    const settings = { volume: 35 }
+    const { overlay, player } = await boot(t, { current: track('a'), settings })
+    assert.equal(player().volume, 35)
+
+    settings.volume = 0
+    await overlay.refresh()
+    assert.equal(player().volume, 0)
   })
 
   await t.test('is hidden while the server says the player is paused', async (t) => {

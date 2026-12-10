@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="css/fonts.css" media="print" onload="this.media = 'all'" />
-    <link rel="stylesheet" href="css/variables.css" media="print" onload="this.media = 'all'" />
-    <link rel="stylesheet" href="css/components.css" media="print" onload="this.media = 'all'" />
-    <link rel="stylesheet" href="css/toast.css" media="print" onload="this.media = 'all'" />
-    <link rel="stylesheet" href="css/app.css" media="print" onload="this.media = 'all'" />
+    <link rel="stylesheet" href="css/fonts.css" />
+    <link rel="stylesheet" href="css/variables.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/toast.css" />
+    <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <title>StreamQueue - Control Panel</title>
     <meta
@@ -74,6 +74,15 @@
     </header>
     <main>
       <section class="container page-tab active" role="tabpanel" id="page-dashboard" aria-labelledby="tab-dashboard" data-page-tab="dashboard">
+        <div class="requests-switch panel local-only hidden" data-requests-switch="dashboard">
+          <span class="requests-switch-dot" aria-hidden="true"></span>
+          <div class="requests-switch-text">
+            <div class="text-md text-bold" data-requests-status></div>
+            <div class="text-xs text-secondary truncate" data-requests-note></div>
+          </div>
+          <button type="button" class="btn btn-lg btn-primary" data-action="toggle-twitch-reward"></button>
+        </div>
+
         <div class="now-playing-wrapper panel">
           <div class="player-wrapper">
             <div id="player">
@@ -389,6 +398,20 @@
               <h2 data-i18n="settings.overlay.title">Overlay</h2>
             </div>
             <div class="settings-section">
+              <div class="field">
+                <span class="field-label" data-i18n="settings.overlay.preview">Preview</span>
+                <iframe
+                  class="overlay-preview"
+                  id="overlayPreview"
+                  src="/overlay?preview"
+                  title="Preview"
+                  data-i18n-title="settings.overlay.preview"
+                  loading="lazy"
+                  tabindex="-1"
+                ></iframe>
+              </div>
+            </div>
+            <div class="settings-section">
               <label class="field-row">
                 <span class="field-label" data-i18n="settings.overlay.showVideo">Show video</span>
                 <input class="settings-input checkbox" type="checkbox" id="showVideo" name="showVideo" data-enables="hideOverlayInfo" />
@@ -404,6 +427,11 @@
               <label class="field">
                 <span class="field-label" data-i18n="settings.overlay.opacity">Overlay opacity (%)</span>
                 <input class="settings-input input" type="number" id="overlayOpacity" name="opacity" min="0" max="100" />
+              </label>
+
+              <label class="field">
+                <span class="field-label" data-i18n="settings.overlay.volume">Volume (%)</span>
+                <input class="settings-input input" type="number" id="overlayVolume" name="volume" min="0" max="100" />
               </label>
 
               <label class="field">
@@ -542,13 +570,12 @@
               <label class="field">
                 <span class="field-label" data-i18n="settings.bot.limits.regionCode">Region code</span>
                 <input
-                  class="settings-input settings-input-short input"
+                  class="settings-input settings-input-short settings-input-uppercase input"
                   type="text"
                   id="cfgRegionCode"
                   name="regionCode"
                   maxlength="2"
                   placeholder="US"
-                  class="settings-input-uppercase"
                 />
                 <span class="text-muted text-xs" data-i18n="settings.bot.regionCodeNote">
                   Two-letter country code (ISO 3166-1, e.g. US, RU, DE). Tracks not licensed for this region are skipped instead of being queued.
@@ -609,14 +636,33 @@
             </div>
 
             <div id="twitchRewardSection" class="settings-section hidden">
+              <div class="requests-switch" data-requests-switch="settings">
+                <span class="requests-switch-dot" aria-hidden="true"></span>
+                <div class="requests-switch-text">
+                  <div class="text-md text-bold" data-requests-status></div>
+                  <div class="text-xs text-secondary truncate" data-requests-note></div>
+                </div>
+                <button type="button" class="btn btn-lg btn-primary" data-action="toggle-twitch-reward"></button>
+              </div>
+
               <label class="field">
                 <span class="field-label" data-i18n="settings.twitch.reward">Channel Points reward</span>
                 <div class="field-row">
                   <select class="settings-input input" id="twitchRewardSelect" name="channelPointsRewardId" data-on-change="twitch-reward">
                     <option value="" data-i18n="settings.twitch.rewardNone">Select reward</option>
                   </select>
-                  <button type="button" class="btn btn-secondary" id="twitchCreateNewRewardBtn" data-action="create-twitch-reward" data-i18n="settings.twitch.createReward">
-                    Create reward
+                  <button type="button" class="btn btn-secondary" id="twitchCreateNewRewardBtn" data-action="create-twitch-reward" data-i18n="settings.twitch.rewardCreate">
+                    Create
+                  </button>
+                  <button
+                    type="button"
+                    id="twitchDeleteRewardBtn"
+                    class="btn btn-secondary btn-danger hidden"
+                    data-action="delete-twitch-reward"
+                    data-confirm="settings.twitch.deleteRewardConfirm"
+                    data-i18n="settings.twitch.rewardDelete"
+                  >
+                    Delete
                   </button>
                 </div>
                 <div class="text-muted text-xs" data-i18n="settings.twitch.rewardNote">Redemptions of this reward will be used as song requests</div>
@@ -629,6 +675,16 @@
                 </label>
                 <div class="text-muted text-xs" data-i18n="settings.twitch.autoFulfillRedemptionsNote">
                   Automatically fulfill redemptions when the track finishes playing successfully
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-row">
+                  <span class="field-label" data-i18n="settings.twitch.autoToggleReward">Reward on at start, off at exit</span>
+                  <input class="settings-input checkbox" type="checkbox" id="twitchAutoToggleReward" name="autoToggleReward" data-on-change="twitch-reward-save" />
+                </label>
+                <div class="text-muted text-xs" data-i18n="settings.twitch.autoToggleRewardNote">
+                  Turns the reward on and says so in the chat when the app starts, and turns it off when the app is closed
                 </div>
               </div>
             </div>
@@ -663,10 +719,6 @@
                       placeholder="#00FF00"
                     />
                   </div>
-                </label>
-                <label class="field-row">
-                  <span class="field-label" data-i18n="settings.twitch.createRewardEnabled">Enable reward</span>
-                  <input class="settings-input checkbox" type="checkbox" id="twitchRewardEnabled" name="isEnabled" />
                 </label>
 
                 <label class="field" for="twitchMaxPerStream">

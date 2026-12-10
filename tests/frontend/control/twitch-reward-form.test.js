@@ -30,9 +30,9 @@ globalThis.fetch = async (url, options = {}) => {
 // the answer of a save that the server refuses for some fields: a success that names them in `rejected`
 const refusal = (rejected) => ({ config: {}, rejected })
 
-const { state } = await import('../../../public/js/control/state.js')
+const { state, patch } = await import('../../../public/js/control/state.js')
 const { showRewardForm, bindRewardForm } = await import('../../../public/js/control/twitch/twitch-reward-form.js')
-const { saveReward, cancelRewardChanges } = await import('../../../public/js/control/twitch/twitch-rewards.js')
+const { saveReward, cancelRewardChanges, deleteReward, toggleReward } = await import('../../../public/js/control/twitch/twitch-rewards.js')
 const { trackForm } = await import('../../../public/js/control/form.js')
 
 bindRewardForm()
@@ -72,7 +72,6 @@ const INPUTS = [
   'twitchRewardCost',
   'twitchRewardPrompt',
   'twitchRewardBackgroundColor',
-  'twitchRewardEnabled',
   'twitchMaxPerStreamEnabled',
   'twitchMaxPerStream',
   'twitchMaxPerUserPerStreamEnabled',
@@ -92,13 +91,54 @@ function reset() {
   showRewardForm()
 }
 
+test('deleteReward(): the reward leaves the list, the selection and the form', async () => {
+  reset()
+  state.twitch.rewards = [reward()]
+  state.twitch.config = { channelPointsRewardId: 'rw1' }
+  state.twitch.selectedRewardId = 'rw1'
+  showRewardForm(reward())
+  assert.equal(has('twitchDeleteRewardBtn', 'hidden'), false)
+  handlers = { 'DELETE /api/integrations/twitch/rewards/rw1': () => ({ config: { channelPointsRewardId: null } }) }
+
+  await deleteReward()
+
+  assert.deepEqual(state.twitch.rewards, [])
+  assert.equal(state.twitch.selectedRewardId, '')
+  assert.equal(state.twitch.editingReward, null)
+  assert.equal(field('twitchRewardTitle').value, '')
+  assert.equal(has('twitchDeleteRewardBtn', 'hidden'), true)
+})
+
+test('the switch of the song requests shows the state of the reward, on the dashboard and in the settings', async () => {
+  reset()
+  const switches = [...document.querySelectorAll('[data-requests-switch]')]
+  let enabled = true
+  handlers = {
+    'POST /api/integrations/twitch/reward/enabled': () => ((enabled = bodies['POST /api/integrations/twitch/reward/enabled'].enabled), {}),
+    'GET /api/integrations/twitch/rewards': () => ({ rewards: [reward({ isEnabled: enabled })] })
+  }
+  patch('twitch', { connected: true, config: { channelPointsRewardId: 'rw1' }, selectedRewardId: 'rw1', rewards: [reward()] })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(switches.map((element) => element.dataset.state), ['open', 'open'])
+  assert.equal(switches[0].classList.contains('hidden'), false)
+
+  await toggleReward()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(enabled, false)
+  assert.deepEqual(switches.map((element) => element.dataset.state), ['closed', 'closed'])
+
+  patch('twitch', { connected: false })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(switches.map((element) => element.dataset.state), ['none', 'none'])
+  assert.equal(switches[0].classList.contains('hidden'), true, 'the dashboard has nothing to offer without a reward')
+})
+
 test('showRewardForm()', async (t) => {
   t.beforeEach(reset)
 
-  await t.test('blank: an empty enabled reward with every limit off and its number locked', () => {
+  await t.test('blank: an empty reward with every limit off and its number locked', () => {
     assert.equal(field('twitchRewardTitle').value, '')
     assert.equal(field('twitchRewardCost').value, '')
-    assert.equal(field('twitchRewardEnabled').checked, true)
     for (const id of ['twitchMaxPerStream', 'twitchMaxPerUserPerStream', 'twitchGlobalCooldownSeconds']) {
       assert.equal(field(id).disabled, true, id)
       assert.equal(field(id).value, '', id)
@@ -171,9 +211,6 @@ test('changed marks', async (t) => {
   await t.test('checkboxes are marked too, and so is a limit that is turned off with its number', () => {
     showRewardForm(reward())
 
-    toggle('twitchRewardEnabled', false)
-    assert.ok(has('twitchRewardEnabled', 'changed'))
-
     toggle('twitchGlobalCooldownEnabled', false)
     assert.ok(has('twitchGlobalCooldownEnabled', 'changed'))
     assert.ok(has('twitchGlobalCooldownSeconds', 'changed'), 'its number was emptied')
@@ -219,7 +256,6 @@ test('saveReward()', async (t) => {
       cost: null,
       prompt: '',
       backgroundColor: '',
-      isEnabled: true,
       limits: {
         maxPerStream: { enabled: true, value: 3 },
         maxPerUserPerStream: { enabled: false, value: null },

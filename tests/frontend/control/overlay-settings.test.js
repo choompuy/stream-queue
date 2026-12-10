@@ -54,6 +54,19 @@ test('loading the overlay settings', async (t) => {
   })
 })
 
+test('the preview gets what is typed, before it is saved', async () => {
+  const sent = []
+  const frame = field('overlayPreview')
+  frame.contentWindow.postMessage = (message) => sent.push(message.overlayPreview)
+  settings.bindOverlayPreview()
+
+  field('overlayOpacity').value = '70'
+  field('overlayOpacity').dispatchEvent(new window.Event('input', { bubbles: true }))
+
+  assert.equal(sent.at(-1).settings.opacity, 70)
+  assert.equal(sent.at(-1).current, null, 'nothing plays: the frame shows its example')
+})
+
 test('saving the overlay settings', async (t) => {
   panel.route('GET /api/settings', { ...stored })
   await loadOverlaySettings()

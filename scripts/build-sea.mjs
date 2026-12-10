@@ -39,6 +39,9 @@ await esbuild.build({
   platform: 'node',
   target: 'node24',
   format: 'cjs',
+  minify: true,
+  // the names of functions and classes stay readable in the logs
+  keepNames: true,
   outfile: BUNDLE,
   define: { __BAKED_ENV__: JSON.stringify(BAKED) }
 })

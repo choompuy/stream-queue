@@ -1,5 +1,5 @@
 import { displayTitle, translateErrorCode, youtubeThumbnail } from '../../shared.js'
-import { t } from '../../i18n.js'
+import { t, requesterName } from '../../i18n.js'
 import { dom } from '../dom.js'
 import { formatDateTime } from '../ui.js'
 import { blockTrackItem, createListView, html, row, rowMenu, statusPill } from './primitives.js'
@@ -24,7 +24,7 @@ export const activityView = createListView(dom.activityListWrapper, {
       subtitle: entry.query,
       extra: html`
         ${statusPill(t(status.key), status.status)}
-        <span class="column-requested-by text-sm text-green truncate">@${entry.requestedBy}</span>
+        <span class="column-requested-by text-sm text-green truncate">${requesterName(entry)}</span>
       `,
       actions: entry.videoId ? rowMenu([blockTrackItem(entry.videoId, entry.title || entry.query)]) : html`<span class="btn-sm"></span>`
     })

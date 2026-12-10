@@ -1,5 +1,5 @@
 import { $, createLogger, describeTrack, formatDuration, formatTrackDuration, show } from './shared.js'
-import { initI18n, getCurrentLocale } from './i18n.js'
+import { initI18n, getCurrentLocale, t } from './i18n.js'
 import { loadYouTubeApi } from './youtube-api.js'
 import { claimPlayback } from './playback-lock.js'
 import { watch } from './watch.js'
@@ -9,7 +9,7 @@ let settings = {}
 let localeLoaded = false
 // what the server said last, as the drawing of the page knows it
 let currentState = null
-// reads the state: what the server announces, and what is read while the events are down (see watch)
+// reads the state when the server announces a change (see watch)
 let watcher = null
 
 const log = createLogger('PREVIEW')
@@ -36,6 +36,7 @@ async function fetchOverlayState() {
 
   settings = data.settings
   currentState = data.state
+  playback.setVolume(settings.volume ?? 100)
   const serverLocale = settings.locale || 'en'
   if (!localeLoaded || serverLocale !== getCurrentLocale()) {
     await initI18n(serverLocale)
@@ -68,6 +69,7 @@ function createPlayback({ isWanted, reportEnded, reportFailure, onReady }) {
 
   let player = null
   let ready = false
+  let volume = 100
   let phase = 'idle'
   // the play the player was last loaded for: a new value means the same track is played again
   let loadedPlayId = null
@@ -211,7 +213,7 @@ function createPlayback({ isWanted, reportEnded, reportFailure, onReady }) {
   function handleReady(event) {
     log('Player ready')
     ready = true
-    event.target.setVolume(100)
+    event.target.setVolume(volume)
     configurePlayer()
     onReady()
   }
@@ -267,6 +269,12 @@ function createPlayback({ isWanted, reportEnded, reportFailure, onReady }) {
     isReady: () => ready,
     hasPlayer: () => Boolean(player),
     currentTime: () => (ready && player && typeof player.getCurrentTime === 'function' ? player.getCurrentTime() || 0 : 0),
+
+    setVolume(next) {
+      if (next === volume) return
+      volume = next
+      if (player && ready) player.setVolume(volume)
+    },
 
     sync(state) {
       synced = state
@@ -434,7 +442,10 @@ function renderState() {
 function updateProgress() {
   if (!isPlaybackSource || !playback.hasPlayer() || !currentState?.current) return
 
-  const currentTime = playback.currentTime()
+  drawProgress(playback.currentTime())
+}
+
+function drawProgress(currentTime) {
   const duration = currentState.current.duration
   // a live stream has no length to count the progress against
   const hasLength = duration > 0
@@ -462,8 +473,20 @@ function enablePlayback() {
   playback.start()
 }
 
-// while the events are down the page reads the state every second, as it always did
-const POLL_WHILE_EVENTS_ARE_DOWN_MS = 1000
+const findElements = () => ({
+  nowPlayingVideo: $('nowPlayingVideo'),
+  badge: $('badge'),
+  currentThumbnail: $('currentThumbnail'),
+  currentTitle: $('currentTitle'),
+  currentRequester: $('currentRequester'),
+  progressWrapper: $('progressWrapper'),
+  progressBar: $('progressBar'),
+  elapsedTimeCurrent: $('elapsedTimeCurrent'),
+  elapsedTimeEnd: $('elapsedTimeEnd'),
+  nextPlaying: $('nextPlaying'),
+  nextTitle: $('nextTitle'),
+  nextElapsedTime: $('nextElapsedTime')
+})
 
 /**
  * Starts the overlay on the page that is open. Nothing runs on import, so the overlay can be started (and stopped) by a test.
@@ -472,20 +495,7 @@ const POLL_WHILE_EVENTS_ARE_DOWN_MS = 1000
  * Returns `refresh` (read the state now) and `stop` (stop reading it).
  */
 export function startOverlay({ locks } = {}) {
-  dom = {
-    nowPlayingVideo: $('nowPlayingVideo'),
-    badge: $('badge'),
-    currentThumbnail: $('currentThumbnail'),
-    currentTitle: $('currentTitle'),
-    currentRequester: $('currentRequester'),
-    progressWrapper: $('progressWrapper'),
-    progressBar: $('progressBar'),
-    elapsedTimeCurrent: $('elapsedTimeCurrent'),
-    elapsedTimeEnd: $('elapsedTimeEnd'),
-    nextPlaying: $('nextPlaying'),
-    nextTitle: $('nextTitle'),
-    nextElapsedTime: $('nextElapsedTime')
-  }
+  dom = findElements()
 
   const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
 
@@ -500,7 +510,7 @@ export function startOverlay({ locks } = {}) {
   // the reports of this page answer to this page alone
   reporting = new AbortController()
 
-  watcher = watch({ state: { read: fetchOverlayState } }, { safetyMs: POLL_WHILE_EVENTS_ARE_DOWN_MS })
+  watcher = watch({ state: { read: fetchOverlayState } })
   readState()
 
   // the progress bar runs on the player of this page, not on the server
@@ -516,3 +526,36 @@ export function startOverlay({ locks } = {}) {
     }
   }
 }
+
+/**
+ * The preview of the settings page: the same page in a frame, drawn with what the panel sends. It reads nothing from the
+ * server and plays nothing: a picture stands where the video would be.
+ */
+export async function drawPreview(preview) {
+  dom ??= findElements()
+  settings = preview.settings
+
+  const locale = settings.locale || 'en'
+  if (!localeLoaded || locale !== getCurrentLocale()) {
+    await initI18n(locale)
+    localeLoaded = true
+  }
+
+  const current = preview.current ?? { title: t('settings.overlay.previewTitle'), requestedBy: 'viewer', duration: 215 }
+  const nextTrack = preview.nextTrack ?? (preview.current ? null : { title: t('settings.overlay.previewNext'), duration: 187 })
+  currentState = { current: { ...current, thumbnail: current.thumbnail || PREVIEW_PICTURE }, nextTrack, isPaused: false }
+
+  const picture = $('player').querySelector('img') ?? document.createElement('img')
+  picture.src = currentState.current.thumbnail
+  picture.alt = ''
+  $('player').append(picture)
+
+  show(dom.badge)
+  renderCurrent()
+  drawProgress(Math.floor((current.duration || 0) / 3))
+}
+
+// no track plays, so there is no thumbnail to show: a picture that needs no internet
+const PREVIEW_PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><rect width="320" height="180" fill="#1c2935"/><path fill="#3b9cf6" d="M140 60v60l50-30z"/></svg>'
+)}`

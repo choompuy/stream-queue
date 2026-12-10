@@ -5,6 +5,7 @@ import { AppError } from '../types.js'
 import { parseRewardInput, toRewardDto } from '../integrations/twitch/rewards.js'
 import { startDeviceAuthorization, disconnect, refreshConnection, isTwitchConnected, getTwitchHealth, describeAuthorization } from '../integrations/twitch/index.js'
 import { getRuntime } from '../integrations/twitch/state.js'
+import { deleteReward, getRewardSwitchedAt, setRewardEnabled } from '../integrations/twitch/reward-switch.js'
 import { getTwitchConfig, updateTwitchConfig } from '../integrations/twitch/config.js'
 import { isLocal, localOnly } from '../local-only.js'
 import { getPublicSecretsView } from '../secrets.js'
@@ -27,7 +28,8 @@ router.get('/', (req, res) => {
     ...twitch,
     // the state of the login (pending, or how the last one ended) is the server's to say: the panel used to guess it
     authorization: isLocal(req) ? describeAuthorization(twitch.authorization) : null,
-    health: getTwitchHealth()
+    health: getTwitchHealth(),
+    rewardSwitchedAt: getRewardSwitchedAt()
   })
 })
 
@@ -74,13 +76,23 @@ router.get('/rewards', async (_req, res) => {
   })
 })
 
+// opens and closes the song requests: the selected reward, switched on or off
+router.post('/reward/enabled', async (req, res) => {
+  requireClient()
+  const enabled: unknown = req.body?.enabled
+  if (typeof enabled !== 'boolean') throw new AppError('INVALID_INPUT', undefined, { fields: 'enabled' })
+
+  ok(res, toRewardDto(await setRewardEnabled(enabled)))
+})
+
 // A reward is saved like a config: the answer is { config: the stored reward, rejected: the names the panel has to mark }
 router.post('/rewards', async (req, res) => {
   const client = requireClient()
   const { payload, rejected } = parseRewardInput(req.body, { requireTitleAndCost: true })
   if (rejected.length) return sendConfigUpdate(res, {}, rejected)
 
-  const reward = await client.createCustomReward(payload as TwitchCreateCustomReward)
+  // closed until the streamer opens the song requests
+  const reward = await client.createCustomReward({ is_enabled: false, ...payload } as TwitchCreateCustomReward)
   sendConfigUpdate(res, toRewardDto(reward), [])
 })
 
@@ -92,4 +104,11 @@ router.patch('/rewards/:id', async (req, res) => {
   const rewardId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
   const reward = await client.updateCustomReward(rewardId, payload as TwitchUpdateCustomReward)
   sendConfigUpdate(res, toRewardDto(reward), [])
+})
+
+// the answer carries the config: the deleted reward may have been the selected one
+router.delete('/rewards/:id', async (req, res) => {
+  requireClient()
+  await deleteReward(req.params.id)
+  ok(res, { config: getTwitchConfig() })
 })

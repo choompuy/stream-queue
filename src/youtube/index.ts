@@ -3,7 +3,7 @@ import { youtube, fetchVideos } from './client.js'
 import { checkFilters, MUSIC_CATEGORY_ID } from './filters.js'
 import { videoToSong, fetchPlaylistMeta, type PlaylistFetchResult } from './mapper.js'
 import { normalize } from './utils.js'
-import { getSearchCache, setSearchCache, getVideoCache, setVideoCache } from './cache.js'
+import { getSearchCache, setSearchCache, getVideoCache, setVideoCache, CACHE_LIMITS } from './cache.js'
 import { VideoItem, SearchItem, PlaylistItem } from './types.js'
 import { getConfig } from '../config.js'
 import { createLogger, describeError } from '../logger.js'
@@ -26,7 +26,8 @@ function dedupInFlight<T>(pending: Map<string, Promise<T>>, key: string, run: ()
 }
 
 function searchCacheKey(normalizedQuery: string): string {
-  return `${getConfig().contentMode}|${normalizedQuery}`
+  const { contentMode, regionCode } = getConfig()
+  return `${contentMode}|${regionCode}|${normalizedQuery}`
 }
 
 export async function getVideoById(videoId: string, bypassFilters = false): Promise<Song | null> {
@@ -61,11 +62,10 @@ export async function searchSongs(query: string, bypassFilters = false): Promise
   if (!normalizedQuery) return []
 
   const cacheKey = searchCacheKey(normalizedQuery)
-  const cached = getSearchCache(cacheKey)
-  if (cached !== undefined) return mapValidSongs(cached, bypassFilters ? 'bypass' : 'viewer')
-
-  const trimmedQuery = query.trim()
-  const videos = await dedupInFlight(pendingSearches, cacheKey, () => performSearch(trimmedQuery, cacheKey))
+  const videos = await dedupInFlight(pendingSearches, cacheKey, async () => {
+    const ids = getSearchCache(cacheKey) ?? (await performSearch(query.trim(), cacheKey))
+    return loadFoundVideos(ids)
+  })
   return mapValidSongs(videos, bypassFilters ? 'bypass' : 'viewer')
 }
 
@@ -78,7 +78,8 @@ function mapValidSongs(videos: VideoItem[], scope: 'viewer' | 'guard' | 'bypass'
     .map(({ song }) => song)
 }
 
-async function performSearch(query: string, cacheKey: string): Promise<VideoItem[]> {
+async function performSearch(query: string, cacheKey: string): Promise<string[]> {
+  const { contentMode, regionCode } = getConfig()
   const search = await youtube<{ items: SearchItem[] }>(
     'search',
     {
@@ -87,7 +88,9 @@ async function performSearch(query: string, cacheKey: string): Promise<VideoItem
       fields: 'items/id/videoId',
       q: query,
       type: 'video',
-      ...(getConfig().contentMode === 'music' ? { videoCategoryId: MUSIC_CATEGORY_ID } : {}),
+      ...(contentMode === 'music' ? { videoCategoryId: MUSIC_CATEGORY_ID } : {}),
+      // only the region the streamer wrote in the settings: a guess would be wrong behind a VPN
+      ...(regionCode ? { regionCode } : {}),
       videoEmbeddable: 'true',
       videoSyndicated: 'true',
       maxResults: '20',
@@ -99,15 +102,26 @@ async function performSearch(query: string, cacheKey: string): Promise<VideoItem
 
   const ids = (search.items ?? []).map((item) => item.id?.videoId).filter((id): id is string => Boolean(id))
 
-  if (!ids.length) {
-    setSearchCache(cacheKey, [])
-    return []
+  // kept before the videos are asked for: if that fails, the search that was paid for is not lost
+  setSearchCache(cacheKey, ids)
+  return ids
+}
+
+// The videos of a search, in its order. Those that are known from this run are not asked for again
+async function loadFoundVideos(ids: string[]): Promise<VideoItem[]> {
+  const known = new Map(ids.map((id) => [id, getVideoCache(id, CACHE_LIMITS.SEARCH_CACHE_TTL)]))
+  const missing = ids.filter((id) => known.get(id) === undefined)
+
+  if (missing.length) {
+    const fetched = new Map((await fetchVideos(missing)).map((video) => [video.id, video]))
+    for (const id of missing) {
+      const video = fetched.get(id) ?? null
+      known.set(id, video)
+      setVideoCache(id, video)
+    }
   }
 
-  const videos = await fetchVideos(ids)
-  setSearchCache(cacheKey, videos)
-
-  return videos
+  return ids.flatMap((id) => known.get(id) ?? [])
 }
 
 /**

@@ -10,6 +10,7 @@ const { searchSongs, getVideoById } = await import('../../../src/youtube/index.j
 const { markQuotaExhausted, getSearchCache, setSearchCache, getVideoCache, setVideoCache, CACHE_LIMITS } = await import(
   '../../../src/youtube/cache.js'
 )
+const { flushAllStores } = await import('../../../src/persist.js')
 const { updateSecrets } = await import('../../../src/secrets.js')
 const { getConfig, updateConfig } = await import('../../../src/config.js')
 
@@ -80,12 +81,11 @@ function stubFoundVideo(videoId: string, views: number): void {
   }
 }
 
-test('search cache returns stored videos', async (t) => {
-  await t.test('stores and returns the raw videos under the key it was given', () => {
+test('search cache returns stored ids', async (t) => {
+  await t.test('stores and returns the ids under the key it was given', () => {
     const key = `search-${Date.now()}-1`
-    const raw = [video('test-video', 5)] as never[]
-    setSearchCache(key, raw)
-    assert.deepEqual(getSearchCache(key), raw)
+    setSearchCache(key, ['test-video'])
+    assert.deepEqual(getSearchCache(key), ['test-video'])
   })
 
   await t.test('returns undefined for a missing key', () => {
@@ -94,7 +94,7 @@ test('search cache returns stored videos', async (t) => {
 
   await t.test('expires after its TTL', () => {
     const key = `search-ttl-${Math.random()}`
-    setSearchCache(key, [] as never[])
+    setSearchCache(key, [])
 
     const realNow = Date.now
     Date.now = () => realNow() + CACHE_LIMITS.SEARCH_CACHE_TTL + 1
@@ -108,14 +108,14 @@ test('search cache returns stored videos', async (t) => {
 
   await t.test('setting the same key replaces the existing entry', () => {
     const key = `search-replace-${Date.now()}`
-    setSearchCache(key, [video('video-1', 1)] as never[])
-    setSearchCache(key, [video('video-2', 1)] as never[])
-    assert.deepEqual(getSearchCache(key), [video('video-2', 1)])
+    setSearchCache(key, ['video-1'])
+    setSearchCache(key, ['video-2'])
+    assert.deepEqual(getSearchCache(key), ['video-2'])
   })
 
   await t.test('keeps at most 200 entries', () => {
     const prefix = `search-limit-${Date.now()}-`
-    for (let i = 0; i < 201; i++) setSearchCache(`${prefix}${i}`, [] as never[])
+    for (let i = 0; i < 201; i++) setSearchCache(`${prefix}${i}`, [])
 
     assert.equal(getSearchCache(`${prefix}0`), undefined)
     assert.deepEqual(getSearchCache(`${prefix}200`), [])
@@ -198,7 +198,50 @@ test('a change of the filters does not throw away paid-for requests', async (t) 
 
     updateConfig({ contentMode: 'music' })
     await searchSongs(query)
-    assert.equal(requestsSent, 4, 'music asks YouTube again: the search request itself is different')
+    assert.equal(requestsSent, 3, 'music searches again: the search request itself is different (the video is already known)')
+  })
+
+  await t.test('a region goes into the search only when it is written in the settings, and has a cache of its own', async () => {
+    const regions: (string | null)[] = []
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input instanceof Request ? input.url : input))
+      if (url.pathname.endsWith('/search')) regions.push(url.searchParams.get('regionCode'))
+      return new Response(JSON.stringify({ items: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    const query = `region query ${Math.random()}`
+
+    updateConfig({ regionCode: '' })
+    await searchSongs(query)
+    updateConfig({ regionCode: 'DE' })
+    await searchSongs(query)
+    await searchSongs(query)
+
+    assert.deepEqual(regions, [null, 'DE'])
+  })
+
+  await t.test('a search survives a restart: only the cheap video lookup goes out again', async () => {
+    const videoId = 'y4restart01'
+    stubFoundVideo(videoId, 100000)
+    const query = `y4 restart query ${Math.random()}`
+    await searchSongs(query)
+    assert.equal(requestsSent, 2)
+
+    await flushAllStores()
+    // a new copy of the cache module is what a new process starts with
+    const restarted = await import(`../../../src/youtube/cache.js?restarted=${Date.now()}`)
+    const { contentMode, regionCode } = getConfig()
+    const { normalize } = await import('../../../src/youtube/utils.js')
+
+    assert.deepEqual(restarted.getSearchCache(`${contentMode}|${regionCode}|${normalize(query)}`), [videoId])
+    assert.equal(restarted.getVideoCache(videoId), undefined)
+  })
+
+  await t.test('a link to a track that a search has found costs no request', async () => {
+    const videoId = 'y4linked001'
+    stubFoundVideo(videoId, 100000)
+    await searchSongs(`y4 link query ${Math.random()}`)
+    await getVideoById(videoId)
+    assert.equal(requestsSent, 2)
   })
 })
 
@@ -265,5 +308,13 @@ test('the quota flag gates every request to YouTube, not only searches', async (
 
     await assert.rejects(fetchPlaylistSongs('PLtest1234567890'), (error: { code?: string }) => error.code === 'YOUTUBE_QUOTA')
     assert.equal(requestsSent, 0, 'nothing goes out')
+  })
+
+  await t.test('another key has a quota of its own', async () => {
+    stubSearch('success')
+    updateSecrets({ youtubeApiKey: 'another-key' })
+
+    await searchSongs(`another key query ${Math.random()}`)
+    assert.equal(requestsSent, 1)
   })
 })

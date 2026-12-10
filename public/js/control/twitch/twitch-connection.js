@@ -43,17 +43,21 @@ export function readTwitchStatus() {
 
       const wasConnected = Boolean(state.twitch.connected && state.twitch.user)
       const waitingFor = state.twitch.authorization
+      const switchedAt = state.twitch.rewardSwitchedAt
       const status = await api.getTwitchStatus()
 
       patch('twitch', {
         connected: Boolean(status?.connected),
         user: status?.user ?? null,
         connectedAt: status?.connectedAt ?? null,
+        rewardSwitchedAt: status?.rewardSwitchedAt ?? 0,
         // a login that waits for its code is only remembered while there is no account yet: the connect button is the way back to it
         authorization: status?.connected ? null : (status?.authorization ?? null)
       })
 
-      if (status?.connected && !wasConnected) await loadTwitchRewards()
+      // a reward the server switched by itself (at the start of the app) or by the button of another panel
+      const rewardSwitched = (status?.rewardSwitchedAt ?? 0) !== switchedAt
+      if (status?.connected && (!wasConnected || rewardSwitched)) await loadTwitchRewards()
 
       // how the login ended is the server's to say: an expired code was waiting for its entry a moment ago
       if (waitingFor?.state === 'pending' && !status?.connected && status?.authorization?.state === 'expired') {

@@ -167,7 +167,8 @@ internal sealed class ServerManager : IDisposable
 
                 await client.PostAsync($"http://localhost:{port}/api/shutdown", null).ConfigureAwait(false);
 
-                stoppedGracefully = await WaitForExitAsync(process, TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+                // the server switches the Twitch reward off (3 s at most), then saves (5 s + 1 s for the log)
+                stoppedGracefully = await WaitForExitAsync(process, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
             }
             catch
             {

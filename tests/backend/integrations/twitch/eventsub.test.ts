@@ -380,6 +380,27 @@ test('TwitchEventSub: session changes', async (t) => {
     await until(() => events.length === 1, 'a redemption on the new connection')
   })
 
+  await t.test('the old connection stays open until the new session is welcomed: nothing is lost in between', async () => {
+    const { sub, server } = await setup({ welcomeMessage: (n) => (n === 1 ? welcome() : null) })
+    await sub.connect()
+
+    server.send(JSON.stringify({ metadata: meta('session_reconnect'), payload: { session: { id: 'sess-1', status: 'reconnecting', keepalive_timeout_seconds: 10, reconnect_url: server.url } } }))
+    await until(() => server.connections() === 2, 'the second connection')
+    await pause(50)
+    assert.equal(server.openClients(), 2)
+
+    server.send(welcome())
+    await until(() => server.openClients() === 1, 'the old connection to be closed')
+  })
+
+  await t.test('a reconnect that is never welcomed ends in a new attempt, not in a dead connection', async () => {
+    const { sub, server } = await setup({ welcomeMessage: (n) => (n === 2 ? null : welcome()) })
+    await sub.connect()
+
+    server.send(JSON.stringify({ metadata: meta('session_reconnect'), payload: { session: { id: 'sess-1', status: 'reconnecting', keepalive_timeout_seconds: 10, reconnect_url: server.url } } }))
+    await until(() => server.connections() >= 3 && sub.isConnected(), 'a connection that works again')
+  })
+
   await t.test('a reconnect request without an address changes nothing', async () => {
     const { sub, server, subscribed } = await setup()
     await sub.connect()

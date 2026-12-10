@@ -14,7 +14,6 @@ const BLANK_REWARD = {
   cost: null,
   prompt: '',
   backgroundColor: '',
-  isEnabled: true,
   limits: { maxPerStream: NO_LIMIT, maxPerUserPerStream: NO_LIMIT, globalCooldownSeconds: NO_LIMIT }
 }
 
@@ -29,6 +28,8 @@ export function showRewardForm(reward = null) {
   patch('twitch', { editingReward: reward })
 
   dom.twitchRewardForm.querySelector('h2').textContent = t(reward ? 'settings.twitch.editReward' : 'settings.twitch.createReward')
+  // only a reward that exists can be deleted
+  dom.twitchDeleteRewardBtn.classList.toggle('hidden', !reward)
   fillForm(dom.twitchRewardForm, reward ?? BLANK_REWARD)
   syncColorPicker()
 }

@@ -14,6 +14,14 @@ let stopAcceptingRequests: (() => void) | null = null
 // they are closed before the save, so nothing changes state while it is being written
 let stopBackgroundConnections: (() => void) | null = null
 
+// What has to be done while the connections still work (switching the Twitch reward off) runs before they stop
+let beforeBackgroundStop: (() => Promise<void>) | null = null
+
+/** Runs before the background connections stop. It must end by itself in a few seconds and not throw: nothing here cuts it short. */
+export function registerBeforeStop(run: () => Promise<void>): void {
+  beforeBackgroundStop = run
+}
+
 /** The one hook the HTTP server needs at shutdown: close the listener so no request lands after the save starts. */
 export function registerServerStop(stop: () => void): void {
   stopAcceptingRequests = stop
@@ -38,6 +46,8 @@ export async function shutdown(code = 0, exit: (code: number) => void = (c) => p
   // the server stops taking new requests: one accepted after this point would change state
   // just for its changes to be lost by the save below
   stopAcceptingRequests?.()
+
+  if (beforeBackgroundStop) await beforeBackgroundStop()
 
   // the background connections stop for the same reason: their work must not change what is being saved
   stopBackgroundConnections?.()

@@ -1,9 +1,10 @@
 import { request as http, ApiError } from '../http.js'
+import { PANEL_REQUESTER } from '../i18n.js'
 
 export { ApiError }
 
-// a change the panel itself made is not read back here: with the events open the server announces what changed,
-// and while they are down the safety poll of the watcher reads everything again soon enough
+// a change the panel itself made is not read back here: the server announces what changed, and everything is read
+// again when the events come back after a drop
 async function request(url, options = {}) {
   return http(url, options)
 }
@@ -27,7 +28,7 @@ export const api = {
 
   getState: () => request('/api/state'),
   search: (query) => request(`/api/search?q=${id(query)}&admin=1`),
-  requestSong: (query) => post('/api/queue/request', { query, requestedBy: 'ControlPanel', admin: true }),
+  requestSong: (query) => post('/api/queue/request', { query, requestedBy: PANEL_REQUESTER, admin: true }),
   removeFromQueue: (videoId) => del(`/api/queue/video/${id(videoId)}`),
   clearQueue: () => post('/api/queue/clear'),
 
@@ -62,6 +63,8 @@ export const api = {
   getTwitchRewards: () => request('/api/integrations/twitch/rewards'),
   createTwitchReward: (data) => post('/api/integrations/twitch/rewards', data),
   updateTwitchReward: (rewardId, data) => patch(`/api/integrations/twitch/rewards/${id(rewardId)}`, data),
+  deleteTwitchReward: (rewardId) => del(`/api/integrations/twitch/rewards/${id(rewardId)}`),
+  setTwitchRewardEnabled: (enabled) => post('/api/integrations/twitch/reward/enabled', { enabled }),
   disconnectTwitch: () => post('/api/integrations/twitch/disconnect'),
   getTwitchConfig: () => request('/api/integrations/twitch/config'),
   updateTwitchConfig: (config) => put('/api/integrations/twitch/config', config)
