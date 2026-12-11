@@ -466,8 +466,14 @@ function drawProgress(currentTime) {
   }
 }
 
+// tells the app which part this page plays, so its log shows why an overlay in OBS stays silent. Only a record: a lost one changes nothing
+function reportRole(role) {
+  request('/api/overlay-report', { method: 'POST', body: JSON.stringify({ role }) }).catch((error) => log('Overlay report failed:', error))
+}
+
 function enablePlayback() {
   log('This overlay plays the music')
+  reportRole('playing')
   isPlaybackSource = true
   dom.nowPlayingVideo.classList.remove('hidden')
   show(dom.progressWrapper)
@@ -505,8 +511,24 @@ export function startOverlay({ locks } = {}) {
   // the time comes from the player of this page: an overlay without one would show 0:00 for ever
   show(dom.progressWrapper, false)
 
-  if (isLocalhost) claimPlayback(enablePlayback, locks)
-  else log('Non-localhost origin: read-only widget, no embedded player')
+  // errors, not plain logs: OBS keeps only those in its log file, and a silent overlay is found there
+  if (isLocalhost) {
+    claimPlayback(enablePlayback, locks, {
+      onWaiting: () => {
+        log.error(
+          'Another overlay already plays the music (a second Browser Source or a browser tab with this address). ' +
+            'This one shows the track without the player until that one is closed or removed'
+        )
+        reportRole('waiting')
+      }
+    })
+  } else {
+    log.error(
+      `Opened at ${location.host}, not localhost: this overlay only shows the track, without the player. ` +
+        `For music in OBS use http://localhost${location.port ? `:${location.port}` : ''}/overlay`
+    )
+    reportRole('read-only')
+  }
 
   // the reports of this page answer to this page alone
   reporting = new AbortController()

@@ -65,6 +65,30 @@ test('system routes', async (t) => {
     assert.equal(body.data.isLocal, true, 'the test asks from 127.0.0.1, which is the machine itself')
   })
 
+  await t.test('POST /overlay-report takes a known role and refuses any other', async () => {
+    // with the error handler of the app, which turns a refused input into its status
+    const { errorHandler } = await import('../../../src/error-handler.js')
+    const withErrors = express()
+    withErrors.use(express.json())
+    withErrors.use('/api', createSystemRouter())
+    withErrors.use(errorHandler)
+    const reportServer = withErrors.listen(0)
+    const reportPort = (reportServer.address() as AddressInfo).port
+    const post = (body: unknown) =>
+      fetch(`http://127.0.0.1:${reportPort}/api/overlay-report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+
+    try {
+      assert.equal((await post({ role: 'playing' })).status, 200)
+      assert.equal((await post({ role: 'nonsense' })).status, 400)
+    } finally {
+      reportServer.close()
+    }
+  })
+
   await t.test('POST /shutdown from this machine answers, flushes and then exits (once)', async () => {
     const response = await api('/shutdown', { method: 'POST' })
 

@@ -11,6 +11,8 @@ const { players } = installYouTube()
 globalThis.EventSource = undefined
 
 const lockRequests = []
+const roles = []
+env.route('POST /api/overlay-report', (body) => (roles.push(body.role), {}))
 env.route('GET /api/overlay-state', {
   settings: { locale: 'en', style: 'video', opacity: 100, position: 'bottom-right' },
   state: { current: track('a'), isPaused: false, nextTrack: null }
@@ -26,6 +28,10 @@ test('an overlay opened by another address than localhost', async (t) => {
     assert.equal(env.$('#currentTitle').textContent, 'Track a')
     assert.equal(players.length, 0)
     assert.deepEqual(lockRequests, [])
+  })
+
+  await t.test('tells the app that it is read-only, so the app log shows why it stays silent', () => {
+    assert.deepEqual(roles, ['read-only'])
   })
 
   overlay.stop()

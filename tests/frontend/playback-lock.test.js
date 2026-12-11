@@ -56,6 +56,24 @@ test('claimPlayback()', async (t) => {
     assert.equal(new Set(names).size, 1)
   })
 
+  await t.test('the second overlay is told that it waits, the first one is not', async () => {
+    const locks = fakeLocks()
+    const waiting = []
+
+    claimPlayback(() => {}, locks, { onWaiting: () => waiting.push('first'), waitingAfterMs: 10 })
+    claimPlayback(() => {}, locks, { onWaiting: () => waiting.push('second'), waitingAfterMs: 10 })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    assert.deepEqual(waiting, ['second'])
+  })
+
+  await t.test('without Web Locks a page never waits', async () => {
+    let waited = false
+    claimPlayback(() => {}, null, { onWaiting: () => (waited = true), waitingAfterMs: 1 })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.equal(waited, false)
+  })
+
   await t.test('the lock is never released by the page itself: the callback does not settle', async () => {
     let callbackResult
     const locks = { request: (name, callback) => (callbackResult = callback()) }

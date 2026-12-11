@@ -42,9 +42,10 @@ export function formatViews(views, locale = 'en') {
 }
 
 export function createLogger(prefix) {
-  return function (...args) {
-    console.log(`[${prefix}]`, ...args)
-  }
+  const log = (...args) => console.log(`[${prefix}]`, ...args)
+  // OBS writes only the errors of a Browser Source to its log file: what a streamer must find there goes through this one
+  log.error = (...args) => console.error(`[${prefix}]`, ...args)
+  return log
 }
 
 function codeToI18nKey(code) {
