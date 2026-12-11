@@ -61,7 +61,8 @@ if (process.platform === 'darwin') {
 // hangs or damages the injected blob. A failure here is not fatal, the exe just keeps Node's own icon.
 if (process.platform === 'win32') {
   try {
-    const { default: rcedit } = await import('rcedit')
+    // rcedit 5 is ES modules with a named export only: the default one of v4 is gone, and asking for it fails quietly here
+    const { rcedit } = await import('rcedit')
     const edit = rcedit(EXE_PATH, {
       icon: existsSync(ICON) ? ICON : undefined,
       'product-version': pkg.version,
