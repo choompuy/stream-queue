@@ -39,7 +39,7 @@
     "postject": "^1.0.0-alpha.6",
     "rcedit": "^5.0.2",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.2",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.71.0"
   },
   "allowScripts": {
